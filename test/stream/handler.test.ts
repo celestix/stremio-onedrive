@@ -1,0 +1,62 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { handleStream, parseStreamId } from "../../src/stream/handler";
+import { buildContext } from "../../src/context";
+import * as metadata from "../../src/metadata/index";
+import * as search from "../../src/onedrive/search";
+import * as item from "../../src/onedrive/item";
+
+const env = { CLIENT_ID: "a", CLIENT_SECRET: "b", REFRESH_TOKEN: "c" };
+function ctx() { return buildContext(new Request("https://addon.test/x"), env, vi.fn() as any); }
+function di(id: string, name: string, driveId = "d1") {
+  return { id, name, size: 100, file: { mimeType: "video/x-matroska" }, parentReference: { driveId } };
+}
+beforeEach(() => vi.restoreAllMocks());
+
+describe("parseStreamId", () => {
+  it("parses a movie id", () => {
+    expect(parseStreamId("movie", "tt0133093")).toMatchObject({ base: "tt0133093", season: undefined, episode: undefined });
+  });
+  it("parses a series id season:episode", () => {
+    expect(parseStreamId("series", "tt0903747:1:5")).toMatchObject({ base: "tt0903747", season: 1, episode: 5 });
+  });
+  it("forces season 1 for kitsu ids", () => {
+    expect(parseStreamId("series", "kitsu:11:5")).toMatchObject({ season: 1, episode: 5 });
+  });
+});
+
+describe("handleStream", () => {
+  it("returns sorted matching streams for a movie", async () => {
+    vi.spyOn(metadata, "getMetadata").mockResolvedValue({ name: "The Matrix", year: "1999" });
+    vi.spyOn(search, "searchFiles").mockResolvedValue([
+      di("1", "The.Matrix.1999.720p.WEB-DL.mkv"),
+      di("2", "The.Matrix.1999.2160p.BluRay.mkv"),
+      di("3", "Inception.2010.1080p.mkv"),
+    ]);
+    const res = await handleStream(ctx(), "movie", "tt0133093");
+    expect(res.streams.length).toBe(2); // Inception filtered out
+    expect(res.streams[0].name).toContain("2160p"); // sorted best-first
+    expect(res.streams[0].url).toContain("/playback/");
+  });
+
+  it("returns an error stream when metadata cannot be resolved", async () => {
+    vi.spyOn(metadata, "getMetadata").mockResolvedValue(null);
+    const res = await handleStream(ctx(), "movie", "tt0");
+    expect(res.streams.length).toBe(1);
+    expect(res.streams[0].name).toContain("OneDrive");
+    expect(res.streams[0].externalUrl).toBeTruthy();
+  });
+
+  it("returns an error stream when no files match", async () => {
+    vi.spyOn(metadata, "getMetadata").mockResolvedValue({ name: "X", year: "2000" });
+    vi.spyOn(search, "searchFiles").mockResolvedValue([]);
+    const res = await handleStream(ctx(), "movie", "tt1");
+    expect(res.streams[0].title).toMatch(/no/i);
+  });
+
+  it("resolves an onedrive: direct id to a single stream", async () => {
+    vi.spyOn(item, "getItem").mockResolvedValue(di("i9", "Clip.1080p.mp4", "dX"));
+    const res = await handleStream(ctx(), "movie", "onedrive:dX:i9");
+    expect(res.streams.length).toBe(1);
+    expect(res.streams[0].url).toContain("/playback/dX/i9/");
+  });
+});
