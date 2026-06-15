@@ -78,6 +78,14 @@ describe("route", () => {
     expect(body.error).toBe("meta boom");
   });
 
+  it("stringifies a non-Error rejection in the error response", async () => {
+    vi.spyOn(metaH, "handleMeta").mockRejectedValue("string-throw");
+    const res = await route(ctx(), new Request("https://addon.test/meta/movie/onedrive:d1:i1.json"));
+    expect(res.status).toBe(500);
+    const body = await res.json() as { error: string };
+    expect(body.error).toBe("string-throw");
+  });
+
   it("dispatches catalog request without extra segment (no extra)", async () => {
     const spy = vi.spyOn(catalogH, "handleCatalog").mockResolvedValue({ metas: [] });
     await route(ctx(), new Request("https://addon.test/catalog/movie/onedrive_list.json"));

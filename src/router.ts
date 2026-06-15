@@ -11,8 +11,9 @@ import { CORS_HEADERS } from "./http/headers";
 import { createErrorStream } from "./http/errors";
 
 const STREAM = /^\/stream\/(movie|series)\/(.+)\.json$/;
-const CATALOG = /^\/catalog\/(movie|series)\/([^/]+?)(?:\/(.+))?\.json$/;
+const CATALOG = /^\/catalog\/(movie|series)\/([^/]+)(?:\/(.+))?\.json$/;
 const META = /^\/meta\/(movie|series)\/(.+)\.json$/;
+// The third (name) group is required so the route only matches with a name segment; it is cosmetic and not passed to the handler.
 const PLAYBACK = /^\/playback\/([^/]+)\/([^/]+)\/(.+)$/;
 
 function message(err: unknown): string {
