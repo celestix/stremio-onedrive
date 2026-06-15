@@ -25,7 +25,12 @@ export function parseStreamId(type: ContentType, id: string): ParsedStreamId {
     return { base: parts.slice(0, 2).join(":"), season: type === "series" ? 1 : undefined, episode };
   }
   if (type === "series" && parts.length >= 3) {
-    return { base: parts[0]!, season: Number(parts[parts.length - 2]), episode: Number(parts[parts.length - 1]) };
+    const season = Number(parts[parts.length - 2]);
+    const episode = Number(parts[parts.length - 1]);
+    if (Number.isNaN(season) || Number.isNaN(episode)) {
+      return { base: parts[0]!, season: undefined, episode: undefined };
+    }
+    return { base: parts[0]!, season, episode };
   }
   return { base: parts[0]!, season: undefined, episode: undefined };
 }
@@ -38,8 +43,8 @@ export async function handleStream(
 ): Promise<{ streams: Stream[] }> {
   if (id.startsWith("onedrive:")) {
     const [, driveId, itemId] = id.split(":");
-    const drive = getItem(ctx, { driveId: driveId === "me" ? "" : driveId ?? "", itemId: itemId ?? "" }, deps);
-    const it = await drive;
+    if (!itemId) return { streams: [createErrorStream("Malformed OneDrive id")] };
+    const it = await getItem(ctx, { driveId: driveId === "me" ? "" : driveId ?? "", itemId }, deps);
     return { streams: [createStream(ctx, it, parseFile(it))] };
   }
 

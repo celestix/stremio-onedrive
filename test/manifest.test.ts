@@ -22,6 +22,16 @@ describe("buildManifest", () => {
     expect(m.resources).toContain("catalog");
     expect(m.resources.find((r: any) => typeof r === "object" && r.name === "meta")).toBeTruthy();
   });
+  it("lets the stream resource accept onedrive: ids when catalogs are enabled", () => {
+    const m = buildManifest({ ...cfg, enableListCatalog: true });
+    expect(m.idPrefixes).toContain("onedrive:");
+    const stream = m.resources.find((r: any) => typeof r === "object" && r.name === "stream") as any;
+    expect(stream.idPrefixes).toContain("onedrive:");
+  });
+  it("does not add onedrive: to stream id prefixes when no catalog is enabled", () => {
+    const stream = buildManifest(cfg).resources.find((r: any) => typeof r === "object" && r.name === "stream") as any;
+    expect(stream.idPrefixes).not.toContain("onedrive:");
+  });
   it("adds a required search extra when enableSearchCatalog is set", () => {
     const m = buildManifest({ ...cfg, enableSearchCatalog: true });
     const cat = m.catalogs.find((c: any) => c.id === "onedrive_search");

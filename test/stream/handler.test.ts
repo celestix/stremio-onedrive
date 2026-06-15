@@ -22,6 +22,9 @@ describe("parseStreamId", () => {
   it("forces season 1 for kitsu ids", () => {
     expect(parseStreamId("series", "kitsu:11:5")).toMatchObject({ season: 1, episode: 5 });
   });
+  it("yields undefined season/episode for a malformed (non-numeric) series id", () => {
+    expect(parseStreamId("series", "tt123:abc:xyz")).toMatchObject({ base: "tt123", season: undefined, episode: undefined });
+  });
 });
 
 describe("handleStream", () => {
@@ -64,6 +67,13 @@ describe("handleStream", () => {
     const spy = vi.spyOn(item, "getItem").mockResolvedValue(di("i10", "Film.mp4", ""));
     await handleStream(ctx(), "movie", "onedrive:me:i10");
     expect(spy).toHaveBeenCalledWith(expect.anything(), { driveId: "", itemId: "i10" }, expect.anything());
+  });
+
+  it("returns an error stream for a malformed onedrive id with no item id", async () => {
+    const spy = vi.spyOn(item, "getItem");
+    const res = await handleStream(ctx(), "movie", "onedrive:dX:");
+    expect(res.streams[0]!.name).toContain("OneDrive");
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it("handles kitsu movie id (no season/episode)", () => {

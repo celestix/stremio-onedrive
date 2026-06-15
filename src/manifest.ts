@@ -16,10 +16,7 @@ export interface Manifest {
 }
 
 export function buildManifest(config: Config): Manifest {
-  const idPrefixes = ["tt", "kitsu", "tmdb"];
-  const resources: Resource[] = [{ name: "stream", types: ["movie", "series"], idPrefixes }];
   const catalogs: Catalog[] = [];
-
   if (config.enableListCatalog) {
     catalogs.push({ type: "movie", id: "onedrive_list", name: config.addonName });
   }
@@ -29,6 +26,12 @@ export function buildManifest(config: Config): Manifest {
       extra: [{ name: "search", isRequired: true }],
     });
   }
+
+  // When catalogs are enabled, the stream resource must also accept the custom
+  // `onedrive:` ids so catalog items route back here for playback.
+  const idPrefixes = catalogs.length > 0 ? ["tt", "kitsu", "tmdb", "onedrive:"] : ["tt", "kitsu", "tmdb"];
+  const resources: Resource[] = [{ name: "stream", types: ["movie", "series"], idPrefixes }];
+
   if (catalogs.length > 0) {
     resources.push("catalog");
     resources.push({ name: "meta", types: ["movie"], idPrefixes: ["onedrive:"] });
