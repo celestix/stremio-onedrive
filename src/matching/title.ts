@@ -14,7 +14,9 @@ function titleRegex(name: string): RegExp {
 export function titleMatches(name: string, meta: Meta, type: ContentType): boolean {
   if (!titleRegex(meta.name).test(name)) return false;
   if (type === "movie" && meta.year) {
-    return new RegExp(`(?<![0-9])${meta.year}(?![0-9])`).test(name);
+    // Use only the 4-digit year to keep the RegExp safe from malformed metadata.
+    const year = meta.year.match(/\d{4}/)?.[0];
+    if (year) return new RegExp(`(?<![0-9])${year}(?![0-9])`).test(name);
   }
   return true;
 }

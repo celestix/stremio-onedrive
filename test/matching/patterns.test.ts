@@ -24,4 +24,14 @@ describe("pattern matching", () => {
   it("does not match tokens embedded in words", () => {
     expect(matchFirst("Web720pxStuff", RESOLUTION_PATTERNS)).toBeUndefined();
   });
+  it("does not also tag HDR10+ files as HDR10", () => {
+    const tags = matchAll("Movie.2160p.HDR10+.DV.mkv", VISUAL_TAG_PATTERNS);
+    expect(tags).toContain("HDR10+");
+    expect(tags).not.toContain("HDR10");
+  });
+  it("does not label a bare .ts (MPEG-TS) recording as CAM", () => {
+    expect(matchFirst("Show.S01E01.ts", QUALITY_PATTERNS)).toBeUndefined();
+    // a real telesync tag is still detected
+    expect(matchFirst("Movie.2021.TELESYNC.mkv", QUALITY_PATTERNS)).toBe("CAM");
+  });
 });

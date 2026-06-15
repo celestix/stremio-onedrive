@@ -26,12 +26,14 @@ export const QUALITY_PATTERNS: PatternEntry[] = [
   { value: "HDRip", regex: b("hd-?rip") },
   { value: "HDTV", regex: b("hd-?tv|pdtv") },
   { value: "DVDRip", regex: b("dvd-?rip|dvdscr") },
-  { value: "CAM", regex: b("hd-?cam|cam-?rip|\\bcam\\b|ts\\b|telesync") },
+  // Note: bare "ts" is intentionally excluded — it collides with the .ts (MPEG-TS) file
+  // extension, which is common for personal DVR/IPTV recordings. "telesync" still matches.
+  { value: "CAM", regex: b("hd-?cam|cam-?rip|\\bcam\\b|telesync") },
 ];
 
 export const VISUAL_TAG_PATTERNS: PatternEntry[] = [
   { value: "HDR10+", regex: b("hdr10\\+|hdr10plus") },
-  { value: "HDR10", regex: b("hdr10") },
+  { value: "HDR10", regex: b("hdr10(?!\\+)") },
   { value: "HDR", regex: b("hdr") },
   { value: "DV", regex: b("dolby[ ._-]?vision|dovi|\\bdv\\b") },
   { value: "IMAX", regex: b("imax") },
