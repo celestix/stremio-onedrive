@@ -62,7 +62,15 @@ function csv(v: string | undefined): string[] {
 
 function bool(v: string | undefined, fallback: boolean): boolean {
   if (v === undefined) return fallback;
+  // Only "true" and "1" are truthy; any other value (incl. "false"/"0") yields false.
   return v === "true" || v === "1";
+}
+
+// Parse a positive integer env value, falling back when absent, zero, negative, or non-numeric.
+function posInt(v: string | undefined, fallback: number): number {
+  if (v === undefined) return fallback;
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
 export function mergeConfig(env: Env): Config {
@@ -81,7 +89,7 @@ export function mergeConfig(env: Env): Config {
     enableListCatalog: bool(env.ENABLE_LIST_CATALOG, DEFAULT_CONFIG.enableListCatalog),
     enableSearchCatalog: bool(env.ENABLE_SEARCH_CATALOG, DEFAULT_CONFIG.enableSearchCatalog),
     prioritiseLanguage: env.PRIORITISE_LANGUAGE || undefined,
-    maxFilesToFetch: env.MAX_FILES ? Number(env.MAX_FILES) : DEFAULT_CONFIG.maxFilesToFetch,
+    maxFilesToFetch: posInt(env.MAX_FILES, DEFAULT_CONFIG.maxFilesToFetch),
     driveIds: csv(env.DRIVE_IDS),
     folderIds: csv(env.FOLDER_IDS),
   };
