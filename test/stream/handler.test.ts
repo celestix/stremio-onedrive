@@ -34,29 +34,42 @@ describe("handleStream", () => {
     ]);
     const res = await handleStream(ctx(), "movie", "tt0133093");
     expect(res.streams.length).toBe(2); // Inception filtered out
-    expect(res.streams[0].name).toContain("2160p"); // sorted best-first
-    expect(res.streams[0].url).toContain("/playback/");
+    expect(res.streams[0]!.name).toContain("2160p"); // sorted best-first
+    expect(res.streams[0]!.url).toContain("/playback/");
   });
 
   it("returns an error stream when metadata cannot be resolved", async () => {
     vi.spyOn(metadata, "getMetadata").mockResolvedValue(null);
     const res = await handleStream(ctx(), "movie", "tt0");
     expect(res.streams.length).toBe(1);
-    expect(res.streams[0].name).toContain("OneDrive");
-    expect(res.streams[0].externalUrl).toBeTruthy();
+    expect(res.streams[0]!.name).toContain("OneDrive");
+    expect(res.streams[0]!.externalUrl).toBeTruthy();
   });
 
   it("returns an error stream when no files match", async () => {
     vi.spyOn(metadata, "getMetadata").mockResolvedValue({ name: "X", year: "2000" });
     vi.spyOn(search, "searchFiles").mockResolvedValue([]);
     const res = await handleStream(ctx(), "movie", "tt1");
-    expect(res.streams[0].title).toMatch(/no/i);
+    expect(res.streams[0]!.title).toMatch(/no/i);
   });
 
   it("resolves an onedrive: direct id to a single stream", async () => {
     vi.spyOn(item, "getItem").mockResolvedValue(di("i9", "Clip.1080p.mp4", "dX"));
     const res = await handleStream(ctx(), "movie", "onedrive:dX:i9");
     expect(res.streams.length).toBe(1);
-    expect(res.streams[0].url).toContain("/playback/dX/i9/");
+    expect(res.streams[0]!.url).toContain("/playback/dX/i9/");
+  });
+
+  it("resolves onedrive:me: id to /me/drive path via empty driveId", async () => {
+    const spy = vi.spyOn(item, "getItem").mockResolvedValue(di("i10", "Film.mp4", ""));
+    await handleStream(ctx(), "movie", "onedrive:me:i10");
+    expect(spy).toHaveBeenCalledWith(expect.anything(), { driveId: "", itemId: "i10" }, expect.anything());
+  });
+
+  it("handles kitsu movie id (no season/episode)", () => {
+    const parsed = parseStreamId("movie", "kitsu:123");
+    expect(parsed.season).toBeUndefined();
+    expect(parsed.episode).toBeUndefined();
+    expect(parsed.base).toBe("kitsu:123");
   });
 });

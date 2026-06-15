@@ -16,7 +16,7 @@ describe("getItem", () => {
     const ctx = buildContext(new Request("https://a.test/"), env, m as any);
     const got = await getItem(ctx, { driveId: "d1", itemId: "i1" }, noSleep);
     expect(got.name).toBe("Movie.mkv");
-    const url = String(m.mock.calls[1][0]);
+    const url = String(m.mock.calls[1]![0]);
     expect(url).toContain("/drives/d1/items/i1?$select=");
     expect(url).toContain("name");
   });
@@ -24,5 +24,14 @@ describe("getItem", () => {
     const m = vi.fn().mockResolvedValueOnce(tokenResponse()).mockResolvedValueOnce(new Response("", { status: 404 }));
     const ctx = buildContext(new Request("https://a.test/"), env, m as any);
     await expect(getItem(ctx, { driveId: "d1", itemId: "x" }, noSleep)).rejects.toThrow(/item/i);
+  });
+
+  it("uses /me/drive/items path when driveId is empty", async () => {
+    const item = { id: "i2", name: "File.mp4", size: 1, file: { mimeType: "video/mp4" } };
+    const m = vi.fn().mockResolvedValueOnce(tokenResponse()).mockResolvedValueOnce(new Response(JSON.stringify(item), { status: 200 }));
+    const ctx = buildContext(new Request("https://a.test/"), env, m as any);
+    await getItem(ctx, { driveId: "", itemId: "i2" }, noSleep);
+    const url = String(m.mock.calls[1]![0]);
+    expect(url).toContain("/me/drive/items/i2?$select=");
   });
 });

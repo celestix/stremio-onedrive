@@ -11,6 +11,10 @@ describe("formatBytes", () => {
     expect(formatBytes(2_147_483_648)).toBe("2.00 GB");
     expect(formatBytes(5_242_880)).toBe("5.00 MB");
   });
+  it("formats KB for small files", () => {
+    expect(formatBytes(1024)).toBe("1.00 KB");
+    expect(formatBytes(512)).toBe("0.50 KB");
+  });
 });
 
 describe("createStream", () => {
@@ -28,5 +32,19 @@ describe("createStream", () => {
     const s = createStream(ctx, item, parseFile(item));
     expect(s.url).toContain("/playback/me/i2/");
     expect(s.behaviorHints?.notWebReady).toBeUndefined();
+  });
+
+  it("description omits tag line when there are no visual or audio tags", () => {
+    // A plain MP4 with no HDR/audio tags should not show empty 🏷️ line
+    const item = { id: "i3", name: "Plain.2020.1080p.mp4", size: 100, parentReference: { driveId: "d2" } };
+    const s = createStream(ctx, item, parseFile(item));
+    expect(s.description).not.toContain("🏷️");
+  });
+
+  it("description includes tag line when visual or audio tags are present", () => {
+    const item = { id: "i4", name: "Movie.2023.2160p.BluRay.HDR10.Atmos.mkv", size: 200, parentReference: { driveId: "d1" } };
+    const s = createStream(ctx, item, parseFile(item));
+    expect(s.description).toContain("🏷️");
+    expect(s.description).toContain("HDR10");
   });
 });

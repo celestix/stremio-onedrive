@@ -25,7 +25,21 @@ describe("handlePlayback", () => {
     const m = vi.fn().mockResolvedValueOnce(tokenResponse()).mockResolvedValueOnce(itemResponse("https://cdn/y"));
     const ctx = buildContext(new Request("https://addon.test/"), env, m as any);
     await handlePlayback(ctx, "me", "i2", null, noSleep);
-    expect(String(m.mock.calls[1][0])).toContain("/me/drive/items/i2");
+    expect(String(m.mock.calls[1]![0])).toContain("/me/drive/items/i2");
+  });
+
+  it("proxy mode with no Range sends empty headers object", async () => {
+    const proxyEnv = { ...env, PROXIED_PLAYBACK: "true" };
+    const body = new Response("full", { status: 200 });
+    const m = vi.fn()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(itemResponse("https://cdn/w"))
+      .mockResolvedValueOnce(body);
+    const ctx = buildContext(new Request("https://addon.test/"), proxyEnv, m as any);
+    const res = await handlePlayback(ctx, "d1", "i1", null, noSleep);
+    expect(res.status).toBe(200);
+    const downloadCall = m.mock.calls[2]!;
+    expect(downloadCall[1]!.headers).toEqual({});
   });
 
   it("proxy mode forwards Range and relays 206 with content-range", async () => {
@@ -42,7 +56,7 @@ describe("handlePlayback", () => {
     const res = await handlePlayback(ctx, "d1", "i1", "bytes=0-1", noSleep);
     expect(res.status).toBe(206);
     expect(res.headers.get("content-range")).toBe("bytes 0-1/100");
-    const downloadCall = m.mock.calls[2];
-    expect((downloadCall[1].headers as Record<string, string>)["Range"]).toBe("bytes=0-1");
+    const downloadCall = m.mock.calls[2]!;
+    expect((downloadCall[1]!.headers as Record<string, string>)["Range"]).toBe("bytes=0-1");
   });
 });

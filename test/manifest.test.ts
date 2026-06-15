@@ -25,6 +25,6 @@ describe("buildManifest", () => {
   it("adds a required search extra when enableSearchCatalog is set", () => {
     const m = buildManifest({ ...cfg, enableSearchCatalog: true });
     const cat = m.catalogs.find((c: any) => c.id === "onedrive_search");
-    expect(cat.extra).toEqual([{ name: "search", isRequired: true }]);
+    expect(cat!.extra).toEqual([{ name: "search", isRequired: true }]);
   });
 });
