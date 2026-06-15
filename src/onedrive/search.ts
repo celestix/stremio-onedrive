@@ -1,7 +1,7 @@
 import type { RequestContext } from "../context";
 import type { DriveItem, DriveRef } from "./types";
 import { getAccessToken } from "./auth";
-import { followPages, type ClientDeps } from "./client";
+import { graphFetch, followPages, type ClientDeps } from "./client";
 
 const SELECT = "id,name,size,file,video,parentReference,remoteItem,createdDateTime,@microsoft.graph.downloadUrl";
 
@@ -19,9 +19,20 @@ function escapeTerm(term: string): string {
   return term.replace(/'/g, "''");
 }
 
-function searchPath(driveSegment: string, term: string): string {
-  const q = escapeTerm(term);
-  return `${driveSegment}/root/search(q='${q}')?$select=${SELECT}&$top=200`;
+function searchPath(base: string, term: string): string {
+  return `${base}/search(q='${escapeTerm(term)}')?$select=${SELECT}&$top=200`;
+}
+
+// Items shared with the user. The sharedWithMe endpoint has no q= parameter,
+// so match the search term against the file name client-side.
+async function searchSharedWithMe(
+  ctx: RequestContext, token: string, term: string, deps: ClientDeps,
+): Promise<DriveItem[]> {
+  const res = await graphFetch(ctx, `/me/drive/sharedWithMe?$select=${SELECT}`, { token }, deps);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { value?: DriveItem[] };
+  const lower = term.toLowerCase();
+  return (data.value ?? []).filter((it) => it.name?.toLowerCase().includes(lower));
 }
 
 export async function searchFiles(
@@ -31,14 +42,24 @@ export async function searchFiles(
 ): Promise<DriveItem[]> {
   const token = await getAccessToken(ctx);
   const cap = ctx.config.maxFilesToFetch;
-  const segments = ["/me/drive", ...ctx.config.driveIds.map((id) => `/drives/${id}`)];
+
+  // Scope to configured folders if any, else the whole drive root; plus configured drives.
+  const bases: string[] =
+    ctx.config.folderIds.length > 0
+      ? ctx.config.folderIds.map((f) => `/me/drive/items/${f}`)
+      : ["/me/drive/root"];
+  bases.push(...ctx.config.driveIds.map((d) => `/drives/${d}/root`));
 
   const all: DriveItem[] = [];
-  for (const seg of segments) {
+  for (const base of bases) {
     if (all.length >= cap) break;
     const remaining = cap - all.length;
-    const page = (await followPages(ctx, searchPath(seg, term), token, remaining, deps)) as DriveItem[];
+    const page = (await followPages(ctx, searchPath(base, term), token, remaining, deps)) as DriveItem[];
     all.push(...page);
+  }
+
+  if (all.length < cap) {
+    all.push(...(await searchSharedWithMe(ctx, token, term, deps)));
   }
 
   // dedupe by (driveId,itemId)

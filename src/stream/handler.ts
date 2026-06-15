@@ -32,6 +32,7 @@ export function parseStreamId(type: ContentType, id: string): ParsedStreamId {
     }
     return { base: parts[0]!, season, episode };
   }
+  // Note: `base` is only meaningful for plain `tt` ids; callers of parseStreamId use season/episode only.
   return { base: parts[0]!, season: undefined, episode: undefined };
 }
 
