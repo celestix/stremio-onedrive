@@ -23,7 +23,7 @@ describe("getAccessToken", () => {
     const fetchMock = vi.fn().mockImplementation(tokenResponseFactory("AT1"));
     const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
     expect(await getAccessToken(ctx)).toBe("AT1");
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(String(url)).toBe("https://login.microsoftonline.com/common/oauth2/v2.0/token");
     expect((init.body as URLSearchParams).get("grant_type")).toBe("refresh_token");
     expect((init.body as URLSearchParams).get("scope")).toContain("offline_access");
@@ -56,7 +56,7 @@ describe("getAccessToken", () => {
     resetTokenCache();
     vi.setSystemTime(3600 * 1000);
     await getAccessToken(ctx);
-    const body = fetchMock.mock.calls[1][1].body as URLSearchParams;
+    const body = fetchMock.mock.calls[1]![1].body as URLSearchParams;
     expect(body.get("refresh_token")).toBe("rt2");
   });
 

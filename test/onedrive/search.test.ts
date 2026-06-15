@@ -31,8 +31,8 @@ describe("searchFiles", () => {
     const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
     const items = await searchFiles(ctx, "Movie", noSleep);
     expect(items.length).toBe(1);
-    expect(items[0].id).toBe("1");
-    const searchCall = String(fetchMock.mock.calls[1][0]);
+    expect(items[0]!.id).toBe("1");
+    const searchCall = String(fetchMock.mock.calls[1]![0]);
     expect(searchCall).toContain("/me/drive/root/search(q='Movie')");
     expect(searchCall).toContain("$select=");
   });
@@ -46,13 +46,13 @@ describe("searchFiles", () => {
     const ctx = buildContext(new Request("https://a.test/"), cfgEnv, fetchMock as any);
     const items = await searchFiles(ctx, "a", noSleep);
     expect(items.map((i) => i.id).sort()).toEqual(["1", "2"]);
-    expect(String(fetchMock.mock.calls[2][0])).toContain("/drives/dX/root/search(q='a')");
+    expect(String(fetchMock.mock.calls[2]![0])).toContain("/drives/dX/root/search(q='a')");
   });
 
   it("escapes apostrophes in the query term", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(tokenResponse()).mockResolvedValueOnce(pageResponse([]));
     const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
     await searchFiles(ctx, "Marvel's Avengers", noSleep);
-    expect(String(fetchMock.mock.calls[1][0])).toContain("q='Marvel''s Avengers'");
+    expect(String(fetchMock.mock.calls[1]![0])).toContain("q='Marvel''s Avengers'");
   });
 });

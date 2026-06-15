@@ -14,7 +14,7 @@ describe("graphFetch", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     const ctx = ctxWith(fetchMock);
     await graphFetch(ctx, "/me/drive/root", { token: "AT", range: "bytes=0-1" }, noSleep);
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(String(url)).toBe("https://graph.microsoft.com/v1.0/me/drive/root");
     expect(init.headers["Authorization"]).toBe("Bearer AT");
     expect(init.headers["User-Agent"]).toContain("StremioOneDrive");

@@ -18,7 +18,7 @@ describe("getDownloadUrl", () => {
     const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
     const url = await getDownloadUrl(ctx, { driveId: "d1", itemId: "i1" }, noSleep);
     expect(url).toBe("https://cdn.1drv/x");
-    expect(String(fetchMock.mock.calls[1][0])).toContain("/drives/d1/items/i1?$select=@microsoft.graph.downloadUrl");
+    expect(String(fetchMock.mock.calls[1]![0])).toContain("/drives/d1/items/i1?$select=@microsoft.graph.downloadUrl");
   });
 
   it("falls back to /me/drive/items when driveId is empty", async () => {
@@ -28,7 +28,7 @@ describe("getDownloadUrl", () => {
     const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
     const url = await getDownloadUrl(ctx, { driveId: "", itemId: "i9" }, noSleep);
     expect(url).toBe("https://cdn/y");
-    expect(String(fetchMock.mock.calls[1][0])).toContain("/me/drive/items/i9");
+    expect(String(fetchMock.mock.calls[1]![0])).toContain("/me/drive/items/i9");
   });
 
   it("throws when no download url is returned", async () => {
