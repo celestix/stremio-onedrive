@@ -41,4 +41,13 @@ describe("getMetadata", () => {
     vi.spyOn(imdb, "getImdbSuggestionMeta").mockResolvedValue(null);
     expect(await getMetadata(ctx(), "movie", "tt1")).toBeNull();
   });
+  it("routes tmdb ids to the tmdb provider with the tmdb base id", async () => {
+    const spy = vi.spyOn(tmdb, "getTmdbMeta").mockResolvedValue({ name: "Tenet", year: "2020" });
+    await getMetadata(ctx({ TMDB_API_KEY: "K" }), "movie", "tmdb:577922");
+    expect(spy).toHaveBeenCalledWith(expect.anything(), "movie", "tmdb:577922");
+  });
+  it("returns null for a non-tt, non-kitsu id when no provider matches", async () => {
+    vi.spyOn(cinemeta, "getCinemetaMeta").mockResolvedValue(null);
+    expect(await getMetadata(ctx(), "movie", "tmdb:1")).toBeNull();
+  });
 });

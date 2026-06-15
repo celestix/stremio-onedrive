@@ -7,7 +7,8 @@ import { getImdbSuggestionMeta } from "./imdb";
 
 /** Strip the trailing :season:episode (or :episode) from a stremio video id. */
 export function baseId(id: string): string {
-  if (id.startsWith("kitsu:")) return id.split(":").slice(0, 2).join(":");
+  // kitsu:<id> and tmdb:<id> are two-segment bases; strip only trailing :season:episode.
+  if (id.startsWith("kitsu:") || id.startsWith("tmdb:")) return id.split(":").slice(0, 2).join(":");
   return id.split(":")[0] ?? id;
 }
 

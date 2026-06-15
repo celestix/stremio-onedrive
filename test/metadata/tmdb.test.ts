@@ -27,4 +27,27 @@ describe("getTmdbMeta", () => {
     expect(await getTmdbMeta(ctxWith(m, ""), "movie", "tt1")).toBeNull();
     expect(m).not.toHaveBeenCalled();
   });
+  it("returns null on non-200 for a native tmdb: id", async () => {
+    const m = vi.fn().mockResolvedValue(new Response("", { status: 404 }));
+    expect(await getTmdbMeta(ctxWith(m), "movie", "tmdb:99")).toBeNull();
+    expect(String(m.mock.calls[0]![0])).toContain("/movie/99");
+  });
+  it("returns null when /find returns empty results for the requested type", async () => {
+    const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({ movie_results: [], tv_results: [] }), { status: 200 }));
+    expect(await getTmdbMeta(ctxWith(m), "movie", "tt9999")).toBeNull();
+  });
+  it("returns null on non-200 for a /find imdb lookup", async () => {
+    const m = vi.fn().mockResolvedValue(new Response("", { status: 503 }));
+    expect(await getTmdbMeta(ctxWith(m), "movie", "tt0000")).toBeNull();
+    expect(String(m.mock.calls[0]![0])).toContain("/find/tt0000");
+  });
+  it("resolves a native tmdb: series id via /tv/{id}", async () => {
+    const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({ name: "Loki", first_air_date: "2021-06-09" }), { status: 200 }));
+    expect(await getTmdbMeta(ctxWith(m), "series", "tmdb:88329")).toEqual({ name: "Loki", year: "2021" });
+    expect(String(m.mock.calls[0]![0])).toContain("/tv/88329");
+  });
+  it("returns null for a native tmdb: id when response body has no name or title", async () => {
+    const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
+    expect(await getTmdbMeta(ctxWith(m), "movie", "tmdb:0")).toBeNull();
+  });
 });
