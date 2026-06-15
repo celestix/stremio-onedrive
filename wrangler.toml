@@ -1,0 +1,13 @@
+name = "stremio-onedrive"
+main = "src/index.ts"
+compatibility_date = "2024-12-02"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# Optional: uncomment and set id to enable refresh-token rotation persistence.
+# [[kv_namespaces]]
+# binding = "TOKENS"
+# id = "<your-kv-namespace-id>"
+
+[observability.logs]
+enabled = true

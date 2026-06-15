@@ -1,0 +1,6 @@
+CLIENT_ID=your-azure-app-client-id
+CLIENT_SECRET=your-azure-app-client-secret
+REFRESH_TOKEN=your-onedrive-refresh-token
+# Optional:
+TENANT=common
+TMDB_API_KEY=
