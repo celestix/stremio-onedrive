@@ -10,7 +10,7 @@ describe("getCinemetaMeta", () => {
     const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({ meta: { name: "The Matrix", year: "1999" } }), { status: 200 }));
     const ctx = ctxWith(m);
     expect(await getCinemetaMeta(ctx, "movie", "tt0133093")).toEqual({ name: "The Matrix", year: "1999" });
-    expect(String(m.mock.calls[0][0])).toBe("https://v3-cinemeta.strem.io/meta/movie/tt0133093.json");
+    expect(String(m.mock.calls[0]![0])).toBe("https://v3-cinemeta.strem.io/meta/movie/tt0133093.json");
   });
   it("derives year from releaseInfo when year is absent", async () => {
     const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({ meta: { name: "Show", releaseInfo: "2008-2013" } }), { status: 200 }));

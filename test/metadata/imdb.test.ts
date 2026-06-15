@@ -8,7 +8,7 @@ describe("getImdbSuggestionMeta", () => {
   it("returns the first suggestion's title and year", async () => {
     const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({ d: [{ id: "tt0133093", l: "The Matrix", y: 1999 }] }), { status: 200 }));
     expect(await getImdbSuggestionMeta(ctxWith(m), "tt0133093")).toEqual({ name: "The Matrix", year: "1999" });
-    expect(String(m.mock.calls[0][0])).toBe("https://v3.sg.media-imdb.com/suggestion/a/tt0133093.json");
+    expect(String(m.mock.calls[0]![0])).toBe("https://v3.sg.media-imdb.com/suggestion/a/tt0133093.json");
   });
   it("skips non-title entries and returns null when none match", async () => {
     const m = vi.fn().mockResolvedValue(new Response(JSON.stringify({ d: [{ id: "nm1", l: "Actor" }] }), { status: 200 }));
