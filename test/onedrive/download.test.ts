@@ -38,4 +38,12 @@ describe("getDownloadUrl", () => {
     const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
     await expect(getDownloadUrl(ctx, { driveId: "d1", itemId: "i1" }, noSleep)).rejects.toThrow(/download url/i);
   });
+
+  it("throws when the item fetch is non-ok", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }));
+    const ctx = buildContext(new Request("https://a.test/"), env, fetchMock as any);
+    await expect(getDownloadUrl(ctx, { driveId: "d1", itemId: "i1" }, noSleep)).rejects.toThrow(/resolve item/i);
+  });
 });

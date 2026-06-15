@@ -37,6 +37,18 @@ describe("graphFetch", () => {
     const ctx = ctxWith(fetchMock);
     await expect(graphFetch(ctx, "/x", { token: "AT" }, noSleep)).rejects.toThrow(/throttled|503/i);
   });
+
+  it("uses exponential backoff when Retry-After is '0'", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response("", { status: 429, headers: { "retry-after": "0" } }))
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    const sleep = vi.fn().mockResolvedValue(undefined);
+    const ctx = ctxWith(fetchMock);
+    const res = await graphFetch(ctx, "/x", { token: "AT" }, { sleep });
+    expect(res.status).toBe(200);
+    // attempt=0, so backoff = 2**0 * 500 = 500
+    expect(sleep).toHaveBeenCalledWith(500);
+  });
 });
 
 describe("followPages", () => {
@@ -55,5 +67,14 @@ describe("followPages", () => {
     const items = await followPages(ctx, "/start", "AT", 2, noSleep);
     expect(items.length).toBe(2);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns accumulated items when a later page is non-ok", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ value: [{ id: "1" }], "@odata.nextLink": "https://graph.microsoft.com/v1.0/next" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response("Internal Server Error", { status: 500 }));
+    const ctx = ctxWith(fetchMock);
+    const items = await followPages(ctx, "/start", "AT", 10, noSleep);
+    expect(items.map((i: any) => i.id)).toEqual(["1"]);
   });
 });

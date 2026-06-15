@@ -39,7 +39,7 @@ export async function graphFetch(
     const res = await ctx.fetch(toUrl(pathOrUrl), { method: opts.method ?? "GET", headers });
     if (res.status !== 429 && res.status !== 503) return res;
     if (attempt >= MAX_RETRIES) {
-      throw new Error(`OneDrive request throttled (${res.status}) after ${attempt} retries`);
+      throw new Error(`OneDrive request throttled (${res.status}) after ${attempt + 1} attempts`);
     }
     const retryAfter = Number(res.headers.get("retry-after") ?? "0");
     const backoff = retryAfter > 0 ? retryAfter * 1000 : Math.min(2 ** attempt * 500, 8000);

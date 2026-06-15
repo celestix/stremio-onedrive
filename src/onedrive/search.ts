@@ -3,7 +3,7 @@ import type { DriveItem, DriveRef } from "./types";
 import { getAccessToken } from "./auth";
 import { followPages, type ClientDeps } from "./client";
 
-const SELECT = "id,name,size,file,video,parentReference,createdDateTime,@microsoft.graph.downloadUrl";
+const SELECT = "id,name,size,file,video,parentReference,remoteItem,createdDateTime,@microsoft.graph.downloadUrl";
 
 export function toDriveRef(item: DriveItem): DriveRef {
   if (item.remoteItem) {
@@ -36,7 +36,8 @@ export async function searchFiles(
   const all: DriveItem[] = [];
   for (const seg of segments) {
     if (all.length >= cap) break;
-    const page = (await followPages(ctx, searchPath(seg, term), token, cap, deps)) as DriveItem[];
+    const remaining = cap - all.length;
+    const page = (await followPages(ctx, searchPath(seg, term), token, remaining, deps)) as DriveItem[];
     all.push(...page);
   }
 
