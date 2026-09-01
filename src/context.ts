@@ -15,7 +15,7 @@ export function buildContext(request: Request, env: Env, fetchImpl: typeof fetch
     config: mergeConfig(env),
     env,
     baseUrl: new URL(request.url).origin,
-    fetch: fetchImpl,
+    fetch: (input, init) => fetchImpl(input, init), 
     tokenCache: getModuleTokenCache(),
   };
 }
